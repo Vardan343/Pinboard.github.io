@@ -1,0 +1,938 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pinboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500&display=swap"
+    rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f2f4f7;
+      --surface: #ffffff;
+      --ink: #14213d;
+      --muted: #5b667a;
+      --line: #dde2ea;
+      --accent: #14213d;
+      --on-accent: #ffffff;
+      --focus: #2f6df6;
+      --sun: #f2a33a;
+      --sea: #1f8a8a;
+      --coral: #e4572e;
+      --iris: #6c5ce7;
+      --moss: #7a9e3d;
+      --radius: 14px;
+      --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+      --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+      color-scheme: light;
+    }
+
+    @media (prefers-color-scheme:dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #0f1626;
+        --surface: #172036;
+        --ink: #eef1f6;
+        --muted: #9aa6bd;
+        --line: #26314a;
+        --accent: #eef1f6;
+        --on-accent: #0f1626;
+        --focus: #7aa2ff;
+        color-scheme: dark;
+      }
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #0f1626;
+      --surface: #172036;
+      --ink: #eef1f6;
+      --muted: #9aa6bd;
+      --line: #26314a;
+      --accent: #eef1f6;
+      --on-accent: #0f1626;
+      --focus: #7aa2ff;
+      color-scheme: dark;
+    }
+
+    * {
+      box-sizing: border-box
+    }
+
+    html {
+      scroll-padding-top: 5rem
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 400 1rem/1.55 var(--body);
+      -webkit-font-smoothing: antialiased
+    }
+
+    button,
+    input,
+    textarea {
+      font: inherit;
+      color: inherit
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+      border-radius: 6px
+    }
+
+    .wrap {
+      width: min(1120px, 100% - 2rem);
+      margin-inline: auto
+    }
+
+    /* Header */
+    header {
+      padding: 2.5rem 0 1.25rem
+    }
+
+    .title {
+      display: block;
+      width: 100%;
+      border: 0;
+      background: transparent;
+      padding: 0;
+      margin: 0 0 .25rem;
+      font: 700 clamp(2.25rem, 7vw, 4.5rem)/1.02 var(--display);
+      letter-spacing: -.03em;
+      color: var(--ink);
+      font-variation-settings: "opsz" 96;
+    }
+
+    .title::placeholder {
+      color: var(--muted)
+    }
+
+    .sub {
+      margin: 0;
+      color: var(--muted);
+      max-width: 52ch
+    }
+
+    .bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .75rem;
+      align-items: center;
+      margin-top: 1.5rem
+    }
+
+    nav {
+      display: flex;
+      gap: .25rem;
+      padding: .25rem;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 999px
+    }
+
+    nav a {
+      padding: .4rem 1rem;
+      border-radius: 999px;
+      color: var(--muted);
+      text-decoration: none;
+      font-weight: 500
+    }
+
+    nav a[aria-current="page"] {
+      background: var(--accent);
+      color: var(--on-accent)
+    }
+
+    .spacer {
+      flex: 1
+    }
+
+    .search {
+      flex: 1 1 200px;
+      max-width: 320px;
+      padding: .55rem 1rem;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--surface)
+    }
+
+    .btn {
+      border: 1px solid var(--line);
+      background: var(--surface);
+      padding: .55rem 1.1rem;
+      border-radius: 999px;
+      cursor: pointer;
+      font-weight: 500
+    }
+
+    .btn:hover {
+      border-color: var(--muted)
+    }
+
+    .btn.primary {
+      background: var(--accent);
+      color: var(--on-accent);
+      border-color: var(--accent)
+    }
+
+    .btn.danger {
+      color: var(--coral)
+    }
+
+    .btn.small {
+      padding: .25rem .7rem;
+      font-size: .875rem
+    }
+
+    /* Board */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 1rem;
+      padding: 1rem 0 4rem
+    }
+
+    .card {
+      --c: var(--sun);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: .5rem;
+      min-height: 180px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 1.1rem 1.1rem .9rem;
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 10px;
+      background: var(--c)
+    }
+
+    .card[data-color="sea"] {
+      --c: var(--sea)
+    }
+
+    .card[data-color="coral"] {
+      --c: var(--coral)
+    }
+
+    .card[data-color="iris"] {
+      --c: var(--iris)
+    }
+
+    .card[data-color="moss"] {
+      --c: var(--moss)
+    }
+
+    .card h3 {
+      margin: .4rem 0 0;
+      font: 700 1.35rem/1.2 var(--display);
+      letter-spacing: -.01em
+    }
+
+    .card p {
+      margin: 0;
+      color: var(--muted);
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      flex: 1
+    }
+
+    .card .row {
+      display: flex;
+      gap: .5rem;
+      align-items: center;
+      margin-top: .5rem
+    }
+
+    .card .pin {
+      margin-left: auto;
+      font-size: .8125rem;
+      color: var(--muted)
+    }
+
+    .card.pinned {
+      border-color: var(--c)
+    }
+
+    .empty {
+      grid-column: 1/-1;
+      text-align: center;
+      padding: 4rem 1rem;
+      border: 2px dashed var(--line);
+      border-radius: var(--radius);
+      color: var(--muted)
+    }
+
+    .empty strong {
+      display: block;
+      color: var(--ink);
+      font: 700 1.5rem var(--display);
+      margin-bottom: .25rem
+    }
+
+    .empty .btn {
+      margin-top: 1rem
+    }
+
+    /* Data view */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      margin: 1rem 0 4rem;
+      display: grid;
+      gap: 1.25rem
+    }
+
+    .panel h2 {
+      margin: 0 0 .25rem;
+      font: 700 1.5rem var(--display)
+    }
+
+    .panel p {
+      margin: 0;
+      color: var(--muted);
+      max-width: 60ch
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .5rem;
+      margin-top: .75rem
+    }
+
+    /* Auth */
+    .auth {
+      max-width: 440px;
+      padding: 3rem 0
+    }
+
+    .authbox {
+      margin-top: 1.5rem
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: .25rem;
+      padding: .25rem;
+      background: var(--bg);
+      border-radius: 999px
+    }
+
+    .tabs button {
+      border: 0;
+      background: transparent;
+      padding: .5rem;
+      border-radius: 999px;
+      cursor: pointer;
+      font-weight: 500;
+      color: var(--muted)
+    }
+
+    .tabs button[aria-selected="true"] {
+      background: var(--accent);
+      color: var(--on-accent)
+    }
+
+    .err {
+      min-height: 1.4em;
+      margin: 0 0 .75rem;
+      color: var(--coral);
+      font-size: .9375rem
+    }
+
+    .who {
+      color: var(--muted);
+      font-weight: 500
+    }
+
+    /* Photos */
+    .drop {
+      display: grid;
+      gap: .4rem;
+      justify-items: start;
+      padding: 1.5rem;
+      margin-top: 1rem;
+      border: 2px dashed var(--line);
+      border-radius: var(--radius);
+      color: var(--muted)
+    }
+
+    .drop strong {
+      color: var(--ink);
+      font: 700 1.35rem var(--display)
+    }
+
+    .drop.over {
+      border-color: var(--focus);
+      background: var(--surface)
+    }
+
+    .photos {
+      columns: 3 220px;
+      column-gap: 1rem;
+      padding: 1rem 0 4rem
+    }
+
+    .photos button {
+      display: block;
+      width: 100%;
+      margin: 0 0 1rem;
+      padding: 0;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      overflow: hidden;
+      background: var(--surface);
+      cursor: pointer;
+      break-inside: avoid
+    }
+
+    .photos img {
+      display: block;
+      width: 100%;
+      height: auto
+    }
+
+    #lb {
+      width: min(900px, 100% - 2rem)
+    }
+
+    #lb img {
+      display: block;
+      max-width: 100%;
+      max-height: 70vh;
+      margin: 0 auto 1rem;
+      border-radius: 10px
+    }
+
+    #lb .btn {
+      text-decoration: none
+    }
+
+    /* Dialog */
+    dialog {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--surface);
+      color: var(--ink);
+      padding: 1.5rem;
+      width: min(460px, 100% - 2rem)
+    }
+
+    dialog::backdrop {
+      background: rgba(10, 15, 30, .55)
+    }
+
+    dialog h2 {
+      margin: 0 0 1rem;
+      font: 700 1.5rem var(--display)
+    }
+
+    label {
+      display: block;
+      font-weight: 500;
+      margin-bottom: .9rem
+    }
+
+    label input,
+    label textarea {
+      display: block;
+      width: 100%;
+      margin-top: .3rem;
+      padding: .6rem .8rem;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--bg)
+    }
+
+    textarea {
+      min-height: 110px;
+      resize: vertical
+    }
+
+    .swatches {
+      display: flex;
+      gap: .6rem;
+      border: 0;
+      padding: 0;
+      margin: 0 0 1.1rem
+    }
+
+    .swatches legend {
+      font-weight: 500;
+      margin-bottom: .4rem;
+      padding: 0
+    }
+
+    .swatches input {
+      position: absolute;
+      opacity: 0
+    }
+
+    .swatches span {
+      display: block;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--sw);
+      cursor: pointer;
+      box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px transparent
+    }
+
+    .swatches input:checked+span {
+      box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink)
+    }
+
+    .swatches input:focus-visible+span {
+      outline: 3px solid var(--focus);
+      outline-offset: 3px
+    }
+
+    .dlg-actions {
+      display: flex;
+      gap: .5rem;
+      justify-content: flex-end
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 1.25rem;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 1rem;
+      align-items: center;
+      background: var(--accent);
+      color: var(--on-accent);
+      padding: .6rem .6rem .6rem 1.1rem;
+      border-radius: 999px;
+      z-index: 20;
+      max-width: calc(100% - 2rem)
+    }
+
+    .toast[hidden] {
+      display: none
+    }
+
+    .toast button {
+      background: transparent;
+      color: inherit;
+      border: 1px solid currentColor;
+      border-radius: 999px;
+      padding: .2rem .8rem;
+      cursor: pointer
+    }
+
+    .sr {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0)
+    }
+
+    [hidden] {
+      display: none !important
+    }
+
+    @media (prefers-reduced-motion:no-preference) {
+      .toast:not([hidden]) {
+        animation: rise .2s ease-out
+      }
+
+      @keyframes rise {
+        from {
+          opacity: 0;
+          transform: translate(-50%, 8px)
+        }
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <section id="auth" class="wrap auth" hidden>
+    <h1 class="title">Pinboard</h1>
+    <p class="sub">Sign in to open your cards and photos. Accounts are stored in this browser only.</p>
+    <div class="panel authbox">
+      <div class="tabs" role="group" aria-label="Account">
+        <button type="button" id="tab-in" aria-selected="true">Sign in</button>
+        <button type="button" id="tab-up" aria-selected="false">Create account</button>
+      </div>
+      <form id="auth-form" novalidate>
+        <label>Username<input id="a-user" autocomplete="username" maxlength="30"></label>
+        <label>Password<input id="a-pass" type="password" autocomplete="current-password"></label>
+        <label id="a-confirm-row" hidden>Confirm password<input id="a-pass2" type="password"
+            autocomplete="new-password"></label>
+        <p class="err" id="a-err" role="alert"></p>
+        <button class="btn primary" id="a-submit" type="submit">Sign in</button>
+      </form>
+    </div>
+  </section>
+
+  <div id="app" hidden>
+    <header class="wrap">
+      <label class="sr" for="title">Board name</label>
+      <input id="title" class="title" placeholder="Name this board" maxlength="60" autocomplete="off">
+      <p class="sub">Your cards and photos are saved in this browser, so they’re still here when you sign back in.</p>
+      <div class="bar">
+        <nav aria-label="Views">
+          <a href="#board" id="nav-board">Board</a>
+          <a href="#photos" id="nav-photos">Photos</a>
+          <a href="#data" id="nav-data">Your data</a>
+        </nav>
+        <input id="search" class="search" type="search" placeholder="Search cards" aria-label="Search cards">
+        <span class="spacer"></span>
+        <button class="btn" id="theme" type="button"></button>
+        <button class="btn primary" id="add" type="button">Add card</button>
+        <span class="who" id="who"></span>
+        <button class="btn" id="signout" type="button">Sign out</button>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <section id="view-board" aria-label="Board">
+        <div class="grid" id="grid"></div>
+      </section>
+
+      <section id="view-photos" aria-label="Photos" hidden>
+        <div class="drop" id="drop">
+          <strong>Add photos to your profile</strong>
+          <span>Drag images here or choose files. They’re resized and saved in this browser.</span>
+          <button class="btn primary" id="pick" type="button">Choose images</button>
+          <input id="pfile" type="file" accept="image/*" multiple hidden>
+        </div>
+        <div class="photos" id="photos"></div>
+      </section>
+
+      <section id="view-data" aria-label="Your data" hidden>
+        <div class="panel">
+          <div>
+            <h2>Back up or move your cards</h2>
+            <p>Everything is stored in this browser only. Export a file to keep a backup or open the board on another
+              device.</p>
+            <div class="actions">
+              <button class="btn" id="export" type="button">Export JSON</button>
+              <button class="btn" id="import" type="button">Import JSON</button>
+              <input id="file" type="file" accept="application/json" hidden>
+            </div>
+          </div>
+          <div>
+            <h2>Start over</h2>
+            <p id="stats"></p>
+            <div class="actions"><button class="btn danger" id="reset" type="button">Delete all cards and
+                photos</button>
+              <button class="btn danger" id="delete-account" type="button">Delete account</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="dlg" aria-labelledby="dlg-title">
+    <h2 id="dlg-title">Add card</h2>
+    <label>Title<input id="f-title" maxlength="80" autocomplete="off"></label>
+    <label>Note<textarea id="f-note" maxlength="1000"></textarea></label>
+    <fieldset class="swatches" id="f-colors">
+      <legend>Color</legend>
+    </fieldset>
+    <label style="display:flex;gap:.5rem;align-items:center"><input id="f-pin" type="checkbox"
+        style="width:auto;margin:0"> Pin to top</label>
+    <div class="dlg-actions">
+      <button class="btn" id="cancel" type="button">Cancel</button>
+      <button class="btn primary" id="save" type="button">Save card</button>
+    </div>
+  </dialog>
+
+  <dialog id="lb" aria-label="Photo">
+    <img id="lb-img" alt="">
+    <div class="dlg-actions">
+      <a class="btn" id="lb-dl">Download</a>
+      <button class="btn danger" id="lb-del" type="button">Delete</button>
+      <button class="btn primary" id="lb-close" type="button">Close</button>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" hidden><span id="toast-msg"></span><button type="button"
+      id="toast-act">Undo</button></div>
+
+  <script>
+    (() => {
+      "use strict";
+      const $ = id => document.getElementById(id);
+      const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+      const K = { users: "pinboard:v2:users", session: "pinboard:v2:session", data: id => "pinboard:v2:data:" + id, legacy: "pinboard:v1" };
+      const Store = {
+        get(k) { try { const r = localStorage.getItem(k); return r ? JSON.parse(r) : null; } catch { return null; } },
+        set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } },
+        del(k) { try { localStorage.removeItem(k); } catch { } }
+      };
+      const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+      const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+      async function hash(pw, salt) {
+        if (!window.crypto?.subtle) throw new Error("Sign-in needs a secure page. Open this file over https or localhost.");
+        const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveBits"]);
+        return b64(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: 150000 }, key, 256));
+      }
+      async function register(name, pw) {
+        const users = Store.get(K.users) || [];
+        if (users.some(u => u.name.toLowerCase() === name.toLowerCase())) throw new Error("That username is taken. Choose another.");
+        const salt = crypto.getRandomValues(new Uint8Array(16));
+        const user = { id: uid(), name, salt: b64(salt), hash: await hash(pw, salt), created: Date.now() };
+        users.push(user);
+        if (!Store.set(K.users, users)) throw new Error("Couldn’t save the account. Browser storage may be full or blocked.");
+        const old = users.length === 1 && Store.get(K.legacy);       
+        if (old && Array.isArray(old.items)) Store.set(K.data(user.id), { ...old, photos: [] });
+        return user;
+      }
+      async function login(name, pw) {
+        const user = (Store.get(K.users) || []).find(u => u.name.toLowerCase() === name.toLowerCase());
+        const h = await hash(pw, user ? unb64(user.salt) : crypto.getRandomValues(new Uint8Array(16)));
+        if (!user || h !== user.hash) throw new Error("Wrong username or password. Check both and try again.");
+        return user;
+      }
+
+      const COLORS = ["sun", "sea", "coral", "iris", "moss"];
+      let user = null, state = null, editingId = null, query = "", undo = null, undoTimer = null, mode = "in", lbId = null;
+      const fresh = name => ({
+        title: name + "’s board", theme: "auto", photos: [],
+        items: [
+          { id: uid(), title: "Welcome", note: "Add cards here and photos under Photos. Everything stays in this browser.", color: "sun", pinned: true, created: Date.now() },
+          { id: uid(), title: "Your data stays here", note: "Use “Your data” to export a backup.", color: "sea", pinned: false, created: Date.now() - 1 }
+        ]
+      });
+      const loadData = () => {
+        const d = Store.get(K.data(user.id)) || fresh(user.name);
+        return { title: "", theme: "auto", ...d, items: Array.isArray(d.items) ? d.items : [], photos: Array.isArray(d.photos) ? d.photos : [] };
+      };
+      const persist = () => { const ok = user && Store.set(K.data(user.id), state); if (!ok) notify("Couldn’t save. Browser storage may be full or blocked."); return ok; };
+
+      function boot() {
+        const users = Store.get(K.users) || [];
+        user = users.find(u => u.id === Store.get(K.session)) || null;
+        state = user ? loadData() : null;
+        $("auth").hidden = !!user; $("app").hidden = !user;
+        if (!user) document.documentElement.dataset.theme = "";
+        if (user) { $("who").textContent = user.name; render(); route(); } else setMode(mode);
+      }
+      const enter = u => { Store.set(K.session, u.id); boot(); };
+      const signOut = () => { Store.del(K.session); query = ""; $("search").value = ""; boot(); };
+
+      function setMode(m) {
+        mode = m;
+        const up = m === "up";
+        $("tab-in").setAttribute("aria-selected", !up); $("tab-up").setAttribute("aria-selected", up);
+        $("a-confirm-row").hidden = !up;
+        $("a-submit").textContent = up ? "Create account" : "Sign in";
+        $("a-pass").autocomplete = up ? "new-password" : "current-password";
+        $("a-err").textContent = "";
+      }
+      $("tab-in").onclick = () => setMode("in");
+      $("tab-up").onclick = () => setMode("up");
+      $("auth-form").addEventListener("submit", async e => {
+        e.preventDefault();
+        const name = $("a-user").value.trim(), pw = $("a-pass").value, up = mode === "up", err = $("a-err");
+        err.textContent = "";
+        if (name.length < 3 || name.length > 30) return void (err.textContent = "Username must be 3 to 30 characters.");
+        if (pw.length < 8) return void (err.textContent = "Password must be at least 8 characters.");
+        if (up && pw !== $("a-pass2").value) return void (err.textContent = "The passwords don’t match.");
+        $("a-submit").disabled = true;
+        try {
+          enter(up ? await register(name, pw) : await login(name, pw));
+          $("auth-form").reset();
+        } catch (ex) { err.textContent = ex.message; }
+        $("a-submit").disabled = false;
+      });
+      $("signout").onclick = signOut;
+
+      function render() {
+        $("title").value = state.title || "";
+        const q = query.trim().toLowerCase();
+        const items = state.items.filter(i => !q || (i.title + " " + i.note).toLowerCase().includes(q))
+          .sort((a, b) => (b.pinned - a.pinned) || (b.created - a.created));
+        $("grid").innerHTML = items.length ? items.map(i => `
+      <article class="card${i.pinned ? " pinned" : ""}" data-id="${i.id}" data-color="${esc(i.color)}">
+        <h3>${esc(i.title || "Untitled")}</h3>
+        <p>${esc(i.note)}</p>
+        <div class="row">
+          <button class="btn small" data-act="edit" type="button">Edit</button>
+          <button class="btn small danger" data-act="delete" type="button">Delete</button>
+          ${i.pinned ? '<span class="pin">Pinned</span>' : ""}
+        </div>
+      </article>`).join("")
+          : `<div class="empty"><strong>${q ? "No cards match your search" : "Nothing pinned yet"}</strong>
+         ${q ? "Try a different word." : "Add your first card to get started."}
+         ${q ? "" : '<br><button class="btn primary" data-act="new" type="button">Add card</button>'}</div>`;
+
+        $("photos").innerHTML = state.photos.slice().sort((a, b) => b.added - a.added).map(p =>
+          `<button type="button" data-id="${p.id}" aria-label="Open ${esc(p.name)}"><img src="${esc(p.src)}" alt="${esc(p.name)}" loading="lazy"></button>`).join("");
+
+        let chars = 0;
+        try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); chars += k.length + localStorage.getItem(k).length; } } catch { }
+        const n = state.items.length, m = state.photos.length;
+        $("stats").textContent = `You have ${n} card${n === 1 ? "" : "s"} and ${m} photo${m === 1 ? "" : "s"}. Browser storage is about ${(chars / 1048576).toFixed(1)} MB full out of roughly 5 MB.`;
+        $("theme").textContent = { auto: "Theme: system", light: "Theme: light", dark: "Theme: dark" }[state.theme || "auto"];
+        document.documentElement.dataset.theme = state.theme === "auto" ? "" : state.theme;
+      }
+      const VIEWS = ["board", "photos", "data"];
+      function route() {
+        const h = location.hash.slice(1), view = VIEWS.includes(h) ? h : "board";
+        for (const v of VIEWS) {
+          $("view-" + v).hidden = v !== view;
+          const a = $("nav-" + v);
+          v === view ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
+        }
+        $("add").hidden = $("search").hidden = view !== "board";
+      }
+      function notify(msg, onUndo) {
+        $("toast-msg").textContent = msg;
+        $("toast-act").hidden = !onUndo; undo = onUndo || null;
+        $("toast").hidden = false;
+        clearTimeout(undoTimer);
+        undoTimer = setTimeout(() => { $("toast").hidden = true; undo = null; }, 5000);
+      }
+      $("toast-act").onclick = () => { if (undo) undo(); $("toast").hidden = true; undo = null; };
+
+      $("f-colors").insertAdjacentHTML("beforeend", COLORS.map((c, i) =>
+        `<label style="margin:0"><input type="radio" name="color" value="${c}"${i ? "" : " checked"}><span style="--sw:var(--${c})" title="${c}"></span><span class="sr">${c}</span></label>`).join(""));
+      function openDialog(id) {
+        editingId = id || null;
+        const item = state.items.find(i => i.id === id);
+        $("dlg-title").textContent = item ? "Edit card" : "Add card";
+        $("f-title").value = item?.title || ""; $("f-note").value = item?.note || ""; $("f-pin").checked = !!item?.pinned;
+        document.querySelector(`input[name="color"][value="${item?.color || "sun"}"]`).checked = true;
+        $("dlg").showModal(); $("f-title").focus();
+      }
+      $("save").onclick = () => {
+        const title = $("f-title").value.trim(), note = $("f-note").value.trim();
+        if (!title && !note) return $("f-title").focus();
+        const color = document.querySelector('input[name="color"]:checked').value, pinned = $("f-pin").checked;
+        if (editingId) Object.assign(state.items.find(i => i.id === editingId), { title, note, color, pinned });
+        else state.items.push({ id: uid(), title, note, color, pinned, created: Date.now() });
+        persist(); render(); $("dlg").close();
+      };
+      $("cancel").onclick = () => $("dlg").close();
+      $("add").onclick = () => openDialog();
+      $("grid").addEventListener("click", e => {
+        const btn = e.target.closest("[data-act]");
+        if (!btn) return;
+        if (btn.dataset.act === "new") return openDialog();
+        const id = btn.closest(".card").dataset.id;
+        if (btn.dataset.act === "edit") openDialog(id);
+        if (btn.dataset.act === "delete") {
+          const idx = state.items.findIndex(i => i.id === id), [gone] = state.items.splice(idx, 1);
+          persist(); render();
+          notify("Card deleted.", () => { state.items.splice(idx, 0, gone); persist(); render(); });
+        }
+      });
+
+      async function shrink(file) {
+        const bmp = await createImageBitmap(file), s = Math.min(1, 1280 / Math.max(bmp.width, bmp.height));
+        const c = document.createElement("canvas"); c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s);
+        const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height);
+        bmp.close?.();
+        return c.toDataURL("image/jpeg", 0.8);
+      }
+      async function addPhotos(files) {
+        const list = [...files].filter(f => f.type.startsWith("image/"));
+        if (!list.length) return notify("Choose image files (JPG, PNG, WebP or GIF).");
+        let added = 0, failed = 0, full = false;
+        for (const f of list) {
+          try {
+            const p = { id: uid(), name: f.name.replace(/\.[^.]+$/, "") || "Photo", src: await shrink(f), added: Date.now() };
+            state.photos.push(p);
+            if (!Store.set(K.data(user.id), state)) { state.photos.pop(); full = true; break; }
+            added++;
+          } catch { failed++; }
+        }
+        render();
+        notify(full ? `Storage is full. Added ${added}; delete a photo or export a backup to free space.`
+          : failed ? `Added ${added}. ${failed} file${failed === 1 ? "" : "s"} couldn’t be read as an image.` : `Added ${added} photo${added === 1 ? "" : "s"}.`);
+      }
+      $("pick").onclick = () => $("pfile").click();
+      $("pfile").onchange = e => { addPhotos(e.target.files); e.target.value = ""; };
+      const drop = $("drop");
+      drop.addEventListener("dragover", e => { e.preventDefault(); drop.classList.add("over"); });
+      drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+      drop.addEventListener("drop", e => { e.preventDefault(); drop.classList.remove("over"); addPhotos(e.dataTransfer.files); });
+
+      $("photos").addEventListener("click", e => {
+        const b = e.target.closest("button[data-id]");
+        if (!b) return;
+        const p = state.photos.find(x => x.id === b.dataset.id);
+        lbId = p.id; $("lb-img").src = p.src; $("lb-img").alt = p.name;
+        $("lb-dl").href = p.src; $("lb-dl").download = p.name + ".jpg";
+        $("lb").showModal();
+      });
+      $("lb-close").onclick = () => $("lb").close();
+      $("lb-del").onclick = () => {
+        const idx = state.photos.findIndex(p => p.id === lbId), [gone] = state.photos.splice(idx, 1);
+        $("lb").close(); persist(); render();
+        notify("Photo deleted.", () => { state.photos.splice(idx, 0, gone); persist(); render(); });
+      };
+
+      let titleTimer;
+      $("title").addEventListener("input", e => { clearTimeout(titleTimer); titleTimer = setTimeout(() => { if (state) { state.title = e.target.value; persist(); } }, 250); });
+      $("search").addEventListener("input", e => { query = e.target.value; render(); });
+      $("theme").onclick = () => { const o = ["auto", "light", "dark"]; state.theme = o[(o.indexOf(state.theme || "auto") + 1) % 3]; persist(); render(); };
+
+      $("export").onclick = () => {
+        const url = URL.createObjectURL(new Blob([JSON.stringify(state)], { type: "application/json" }));
+        const a = Object.assign(document.createElement("a"), { href: url, download: "pinboard-backup.json" });
+        document.body.append(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+      };
+      $("import").onclick = () => $("file").click();
+      $("file").onchange = async e => {
+        const f = e.target.files[0]; e.target.value = "";
+        if (!f) return;
+        try {
+          const d = JSON.parse(await f.text());
+          if (!Array.isArray(d.items)) throw 0;
+          const s = x => typeof x === "string" ? x : "";
+          state = {
+            title: s(d.title), theme: ["light", "dark"].includes(d.theme) ? d.theme : "auto",
+            items: d.items.map(i => ({ id: uid(), title: s(i.title), note: s(i.note), color: COLORS.includes(i.color) ? i.color : "sun", pinned: !!i.pinned, created: +i.created || Date.now() })),
+            photos: (Array.isArray(d.photos) ? d.photos : []).filter(p => s(p.src).startsWith("data:image/"))
+              .map(p => ({ id: uid(), name: s(p.name) || "Photo", src: p.src, added: +p.added || Date.now() }))
+          };
+          if (persist()) { render(); notify("Backup imported."); }
+        } catch { notify("That file isn’t a Pinboard backup."); state = loadData(); }
+      };
+      $("reset").onclick = () => {
+        if (!confirm("Delete all cards and photos? This can’t be undone.")) return;
+        state.items = []; state.photos = []; persist(); render();
+      };
+      $("delete-account").onclick = () => {
+        if (!confirm("Delete your account and everything in it? This can’t be undone.")) return;
+        Store.set(K.users, (Store.get(K.users) || []).filter(u => u.id !== user.id));
+        Store.del(K.data(user.id)); signOut();
+      };
+      addEventListener("storage", e => { if (e.key === K.session || (user && e.key === K.data(user.id))) boot(); });
+      addEventListener("hashchange", route);
+
+      boot();
+    })();
+  </script>
+</body>
+
+</html>
